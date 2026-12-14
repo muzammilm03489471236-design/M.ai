@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muzammil AI Agent</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: #090d16; color: #f8fafc; padding: 16px; min-height: 100vh; }
+  .wrap { max-width: 760px; margin: auto; }
+  .lock-screen { max-width: 400px; margin: 80px auto; background: #111827; border: 1px solid #1f2937; padding: 28px; border-radius: 14px; text-align: center; }
+  .lock-screen h2 { color: #38bdf8; margin-bottom: 8px; font-size: 1.4rem; }
+  .lock-screen p { color: #94a3b8; font-size: 0.88rem; margin-bottom: 18px; }
+  .lock-screen input { width: 100%; padding: 12px; background: #090d16; border: 1px solid #374151; border-radius: 8px; color: #fff; font-size: 1rem; margin-bottom: 12px; text-align: center; }
+  .lock-screen input:focus { outline: 2px solid #38bdf8; }
+  .err-msg { color: #ef4444; font-size: 0.85rem; margin-top: 8px; display: none; }
+  #mainApp { display: none; }
+  .top { background: #111827; border: 1px solid #1f2937; padding: 18px; border-radius: 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .top h1 { font-size: 1.25rem; color: #38bdf8; }
+  .top span.sub { font-size: .82rem; color: #94a3b8; }
+  .status { font-size: .78rem; background: rgba(16,185,129,.15); color: #10b981; padding: 5px 12px; border-radius: 20px; border: 1px solid #10b981; }
+  .api-box { background: #111827; border: 1px solid #1f2937; padding: 14px 18px; border-radius: 14px; margin-bottom: 14px; font-size: .9rem; color: #94a3b8; }
+  .api-controls { display: flex; gap: 8px; margin-top: 10px; }
+  .api-controls input { flex: 1; min-width: 0; background: #090d16; border: 1px solid #374151; color: #38bdf8; padding: 10px; border-radius: 8px; font-family: monospace; }
+  .btn-sm { padding: 8px 14px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 0.82rem; flex: none; }
+  .btn-toggle { background: #374151; color: #fff; }
+  .btn-save { background: #10b981; color: #052e16; }
+  .btn-lock { background: #ef4444; color: #fff; }
+  .panel { background: #111827; border: 1px solid #1f2937; padding: 18px; border-radius: 14px; }
+  textarea { width: 100%; height: 110px; background: #090d16; color: #fff; border: 1px solid #374151; border-radius: 10px; padding: 12px; font-size: 1rem; resize: vertical; }
+  textarea:focus { outline: 2px solid #38bdf8; outline-offset: 1px; }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  button { flex: 1; padding: 14px; border: none; border-radius: 10px; font-weight: bold; font-size: .95rem; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .mic { background: #f59e0b; color: #090d16; }
+  .mic.live { background: #ef4444; color: #fff; }
+  .go { background: #38bdf8; color: #090d16; }
+  .copy { background: #10b981; color: #052e16; }
+  .dl { background: #a78bfa; color: #1e1b4b; }
+  .result { margin-top: 16px; background: #090d16; border: 1px solid #1f2937; border-radius: 10px; padding: 14px; white-space: pre-wrap; word-break: break-word; font-size: .92rem; line-height: 1.6; max-height: 450px; overflow-y: auto; color: #e2e8f0; }
+  #actions { display: none; }
+</style>
+</head>
+<body>
+
+<div class="lock-screen" id="lockScreen">
+  <h2>🔒 Muzammil AI Agent</h2>
+  <p>Agent istemal karne ke liye password darj karein</p>
+  <input type="password" id="passInput" placeholder="Password likhein...">
+  <button class="go" id="loginBtn" style="width:100%">Unlock Karein</button>
+  <div class="err-msg" id="errMsg">Ghalat password! Dobara koshish karein.</div>
+</div>
+
+<div class="wrap" id="mainApp">
+  <div class="top">
+    <div>
+      <h1>Muzammil Personal AI Agent</h1>
+      <span class="sub">Bol kar ya likh kar koi bhi hukam dein</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span class="status">ONLINE</span>
+      <button class="btn-sm btn-lock" id="lockBtn">Lock</button>
+    </div>
+  </div>
+
+  <div class="api-box">
+    🔑 Gemini API Key (sirf is phone mein save hogi)
+    <div class="api-controls">
+      <input type="password" id="apiKeyInput" placeholder="API Key yahan paste karein...">
+      <button class="btn-sm btn-toggle" id="toggleKeyBtn">Show</button>
+      <button class="btn-sm btn-save" id="saveKeyBtn">Save</button>
+    </div>
+    <div class="api-controls">
+      <input type="text" id="modelInput" placeholder="Model" value="gemini-2.5-flash">
+    </div>
+  </div>
+
+  <div class="panel">
+    <textarea id="cmd" placeholder="Apna kaam likhein (maslan: Ek calculator website bana do, ya WhatsApp caption likho)..."></textarea>
+    <div class="row">
+      <button class="mic" id="micBtn">Bol Kar Hukam (Mic)</button>
+      <button class="go" id="goBtn">Kaam Shuru Karein</button>
+    </div>
+    <div class="result" id="out">Agent tayyar hai. Apna hukam dein...</div>
+    <div class="row" id="actions">
+      <button class="copy" id="copyBtn">Copy Karein</button>
+      <button class="dl" id="dlBtn">Download Karein</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Password plain text mein nahi, sirf uska SHA-256 hash yahan hai.
+  const PASS_HASH = "86508a6821598f3096ebf6bd6b9b858ff638a494ebdab1a2654ce5635300c2d8";
+  const $ = (id) => document.getElementById(id);
+  const out = $("out"), actions = $("actions"), goBtn = $("goBtn"), micBtn = $("micBtn");
+
+  function store(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+  function load(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function login() {
+    const err = $("errMsg");
+    const pass = $("passInput").value;
+    try {
+      const ok = (await sha256(pass)) === PASS_HASH;
+      if (ok) {
+        $("lockScreen").style.display = "none";
+        $("mainApp").style.display = "block";
+        err.style.display = "none";
+        $("passInput").value = "";
+        $("apiKeyInput").value = load("muzammil_api_key");
+        const m = load("muzammil_model");
+        if (m) $("modelInput").value = m;
+      } else {
+        err.textContent = "Ghalat password! Dobara koshish karein.";
+        err.style.display = "block";
+      }
+    } catch (e) {
+      err.textContent = "Is browser mein password check nahi ho saka. Chrome mein kholein.";
+      err.style.display = "block";
+    }
+  }
+
+  function lockApp() {
+    $("mainApp").style.display = "none";
+    $("lockScreen").style.display = "block";
+    $("apiKeyInput").type = "password";
+    $("toggleKeyBtn").textContent = "Show";
+    $("apiKeyInput").value = "";
+  }
+
+  function toggleKey() {
+    const k = $("apiKeyInput");
+    const show = k.type === "password";
+    k.type = show ? "text" : "password";
+    $("toggleKeyBtn").textContent = show ? "Hide" : "Show";
+  }
+
+  function saveKey() {
+    store("muzammil_api_key", $("apiKeyInput").value.trim());
+    store("muzammil_model", $("modelInput").value.trim());
+    alert("Save ho gayi!");
+  }
+
+  function listen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert("Aap ka browser mic support nahi karta, box mein likh dein."); return; }
+    const rec = new SR();
+    rec.lang = "ur-PK";
+    out.textContent = "Sun raha hoon... Ab bolein!";
+    micBtn.classList.add("live");
+    rec.onresult = (e) => { $("cmd").value = e.results[0][0].transcript; runAgent(); };
+    rec.onerror = () => { out.textContent = "Mic mein masla aaya. Dobara koshish karein ya likh dein."; };
+    rec.onend = () => micBtn.classList.remove("live");
+    rec.start();
+  }
+
+  async function runAgent() {
+    const command = $("cmd").value.trim();
+    const apiKey = $("apiKeyInput").value.trim();
+    const model = $("modelInput").value.trim() || "gemini-2.5-flash";
+    if (!command) return;
+    if (!apiKey) { out.textContent = "Pehle upar API Key paste karke Save karein."; return; }
+    actions.style.display = "none";
+    goBtn.disabled = true;
+    out.textContent = "AI Agent aap ka kaam kar raha hai, intezar karein...";
+    try {
+      const res = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({ contents: [{ parts: [{ text: command }] }] })
+        }
+      );
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("");
+      if (text) {
+        out.textContent = text;
+        actions.style.display = "flex";
+      } else {
+        out.textContent = "Error: " + JSON.stringify(data, null, 2);
+      }
+    } catch (err) {
+      out.textContent = "Network Error: " + err;
+    } finally {
+      goBtn.disabled = false;
+    }
+  }
+
+  async function copyResult() {
+    try { await navigator.clipboard.writeText(out.textContent); alert("Jawab copy ho gaya!"); }
+    catch (e) { alert("Copy nahi ho saka, text ko select karke copy karein."); }
+  }
+
+  function downloadResult() {
+    const text = out.textContent;
+    const m = text.match(/```(\w*)\n([\s\S]*?)```/);
+    const lang = m ? m[1].toLowerCase() : "";
+    const content = m ? m[2] : text;
+    const ext = { html: "html", python: "py", py: "py", javascript: "js", js: "js", css: "css", json: "json" }[lang] || "txt";
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "agent-output." + ext;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  $("loginBtn").addEventListener("click", login);
+  $("passInput").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+  $("lockBtn").addEventListener("click", lockApp);
+  $("toggleKeyBtn").addEventListener("click", toggleKey);
+  $("saveKeyBtn").addEventListener("click", saveKey);
+  $("micBtn").addEventListener("click", listen);
+  $("goBtn").addEventListener("click", runAgent);
+  $("copyBtn").addEventListener("click", copyResult);
+  $("dlBtn").addEventListener("click", downloadResult);
+</script>
+</body>
+</html>
